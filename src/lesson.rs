@@ -1,5 +1,11 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::{fs, path::Path};
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+pub struct ProgressStore {
+    pub completed_ids: HashSet<String>,
+}
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Lesson {
@@ -133,5 +139,38 @@ impl Lesson {
         }
         lessons.sort_by(|a, b| a.id.cmp(&b.id));
         lessons
+    }
+}
+
+impl ProgressStore {
+    const FILE_PATH: &'static str = "progress.yml";
+
+    pub fn load() -> Self {
+        fs::read_to_string(Self::FILE_PATH)
+            .ok()
+            .and_then(|content| serde_yml::from_str(&content).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self) {
+        if let Ok(yaml) = serde_yml::to_string(self) {
+            let _ = fs::write(Self::FILE_PATH, yaml);
+        }
+    }
+
+    pub fn mark_completed(&mut self, lesson_id: &str) {
+        if self.completed_ids.insert(lesson_id.to_string()) {
+            self.save();
+        }
+    }
+
+    pub fn is_completed(&self, lesson_id: &str) -> bool {
+        self.completed_ids.contains(lesson_id)
+    }
+
+    pub fn unmark_completed(&mut self, lesson_id: &str) {
+        if self.completed_ids.remove(lesson_id) {
+            self.save();
+        }
     }
 }

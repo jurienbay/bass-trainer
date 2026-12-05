@@ -9,7 +9,7 @@ use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
 };
-use lesson::Lesson;
+use lesson::{Lesson, ProgressStore};
 use pitch::{AudioFrame, DetectedPitch};
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::{
@@ -33,6 +33,7 @@ pub(crate) struct App {
     pub menu_idx: usize,
     pub beat_start: Instant,
     pub metronome_active: bool,
+    pub progress: ProgressStore,
 }
 
 impl App {
@@ -53,6 +54,7 @@ impl App {
             menu_idx: 0,
             beat_start: Instant::now(),
             metronome_active: true,
+            progress: ProgressStore::load(),
         }
     }
 
@@ -107,6 +109,8 @@ impl App {
                         self.step_idx += 1;
                     } else {
                         self.completed = true;
+                        let id = self.current_lesson().id.clone();
+                        self.progress.mark_completed(&id);
                     }
                 }
             } else {
@@ -177,6 +181,12 @@ impl App {
         self.show_lesson_menu = false;
         self.reset_lesson();
     }
+
+    fn clear_current_progress(&mut self) {
+        let id = self.current_lesson().id.clone();
+        self.progress.unmark_completed(&id);
+        self.reset_lesson();
+    }
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -224,6 +234,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         KeyCode::Char('n') => app.next_lesson(),
                         KeyCode::Char('l') => app.toggle_lesson_menu(),
                         KeyCode::Char('m') => app.toggle_metronome(),
+                        KeyCode::Char('c') => app.clear_current_progress(),
                         _ => {}
                     }
                 }

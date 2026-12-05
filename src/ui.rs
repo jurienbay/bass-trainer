@@ -36,6 +36,8 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
         .split(area);
 
     let lesson = app.current_lesson();
+    let is_done = app.progress.is_completed(&lesson.id);
+    let done_badge = if is_done { " ✓" } else { "" };
 
     // Left: Lesson Title & Input Info
     let header_text = vec![
@@ -44,6 +46,12 @@ fn draw_header(f: &mut Frame, app: &App, area: Rect) {
                 &lesson.title,
                 Style::default()
                     .fg(Color::Cyan)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                done_badge,
+                Style::default()
+                    .fg(Color::Green)
                     .add_modifier(Modifier::BOLD),
             ),
             Span::raw(format!("  [{}]  |  {}", lesson.difficulty, app.device_name)),
@@ -336,7 +344,7 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     let hint_str = step.hint.as_deref().unwrap_or("Play the highlighted note.");
     let guide = Paragraph::new(vec![
         Line::from(format!("Hint: {}", hint_str)),
-        Line::from("Controls: [l] Lessons   [m] Metronome   [r] Restart   [n] Next   [q] Quit"),
+        Line::from("Controls: [l] Lessons   [m] Metronome   [r] Restart   [c] Clear ✓   [n] Next   [q] Quit"),
     ])
     .block(Block::default().borders(Borders::ALL).title("Guide"));
     f.render_widget(guide, cols[0]);
@@ -378,10 +386,22 @@ fn draw_lesson_popup(f: &mut Frame, app: &App) {
         .iter()
         .enumerate()
         .map(|(i, lesson)| {
+            let check = if app.progress.is_completed(&lesson.id) {
+                "✓ "
+            } else {
+                "  "
+            };
             let active_tag = if i == app.lesson_idx { " ●" } else { "" };
+
             let line = Line::from(vec![
                 Span::styled(
-                    format!(" {} ", lesson.title),
+                    check,
+                    Style::default()
+                        .fg(Color::Green)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    format!("{} ", lesson.title),
                     Style::default().add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
@@ -393,7 +413,7 @@ fn draw_lesson_popup(f: &mut Frame, app: &App) {
                     ),
                     Style::default().fg(Color::DarkGray),
                 ),
-                Span::styled(active_tag, Style::default().fg(Color::Green)),
+                Span::styled(active_tag, Style::default().fg(Color::Yellow)),
             ]);
             ListItem::new(line)
         })
