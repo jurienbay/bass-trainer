@@ -1,0 +1,39 @@
+id: "06-disco-octaves"
+title: "Disco & Funk Octave Shapes"
+difficulty: "Intermediate"
+tempo_bpm: 110
+description: "Use your index finger on the root and pinky two strings up, two frets higher."
+
+steps:
+  - note: "G1"
+    string: 4
+    fret: 3
+    hint: "Index on E string, 3rd fret"
+  - note: "G2"
+    string: 2
+    fret: 5
+    hint: "Pinky on D string, 5th fret"
+  - note: "A1"
+    string: 4
+    fret: 5
+    hint: "Shift shape up two frets to A"
+  - note: "A2"
+    string: 2
+    fret: 7
+    hint: "Pinky on D string, 7th fret"
+  - note: "C2"
+    string: 3
+    fret: 3
+    hint: "Cross to A string, 3rd fret"
+  - note: "C3"
+    string: 1
+    fret: 5
+    hint: "Pinky on G string, 5th fret"
+  - note: "D2"
+    string: 3
+    fret: 5
+    hint: "Shift up to D on the A string"
+  - note: "D3"
+    string: 1
+    fret: 7
+    hint: "Pinky on G string, 7th fret"

@@ -1,0 +1,15 @@
+id: "02-e-minor-pentatonic"
+title: "E Minor Pentatonic Scale"
+difficulty: "Beginner"
+tempo_bpm: 90
+description: "Classic rock and funk box pattern using automatic fret mapping."
+
+steps:
+  - note: "E1"
+  - note: "G1"
+  - note: "A1"
+  - note: "B1"
+  - note: "D2"
+  - note: "E2"
+  - note: "G2"
+    string: 2   # Optional override: forces 5th fret on D string instead of open G

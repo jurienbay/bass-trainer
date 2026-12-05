@@ -1,0 +1,243 @@
+mod audio;
+mod lesson;
+mod pitch;
+mod ui;
+
+use audio::AudioEngine;
+use crossterm::{
+    event::{self, Event, KeyCode},
+    execute,
+    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+};
+use lesson::Lesson;
+use pitch::{AudioFrame, DetectedPitch};
+use ratatui::{backend::CrosstermBackend, Terminal};
+use std::{
+    io,
+    time::{Duration, Instant},
+};
+
+pub(crate) struct App {
+    pub lessons: Vec<Lesson>,
+    pub lesson_idx: usize,
+    pub step_idx: usize,
+    pub hold_frames: u8,
+    pub current_pitch: Option<DetectedPitch>,
+    pub display_cents: Option<f32>,
+    pub flash_frames: u8,
+    pub frame_count: usize,
+    pub completed: bool,
+    pub device_name: String,
+    pub spectrum: Vec<u64>,
+    pub show_lesson_menu: bool,
+    pub menu_idx: usize,
+    pub beat_start: Instant,
+    pub metronome_active: bool,
+}
+
+impl App {
+    fn new(lessons: Vec<Lesson>, device_name: String) -> Self {
+        Self {
+            lessons,
+            lesson_idx: 0,
+            step_idx: 0,
+            hold_frames: 0,
+            current_pitch: None,
+            display_cents: None,
+            flash_frames: 0,
+            frame_count: 0,
+            completed: false,
+            device_name,
+            spectrum: vec![0; 64],
+            show_lesson_menu: false,
+            menu_idx: 0,
+            beat_start: Instant::now(),
+            metronome_active: true,
+        }
+    }
+
+    fn on_tick(&mut self) {
+        self.frame_count = self.frame_count.wrapping_add(1);
+        if self.flash_frames > 0 {
+            self.flash_frames -= 1;
+        }
+
+        for val in &mut self.spectrum {
+            *val = val.saturating_sub(8);
+        }
+
+        // Smoothly interpolate the tuner needle toward the detected cents
+        match (self.current_pitch.as_ref(), self.display_cents) {
+            (Some(p), Some(curr)) => {
+                self.display_cents = Some(curr + (p.cents - curr) * 0.35);
+            }
+            (Some(p), None) => {
+                self.display_cents = Some(p.cents);
+            }
+            (None, _) => {
+                self.display_cents = None;
+            }
+        }
+    }
+
+    fn update_audio(&mut self, frame: AudioFrame) {
+        // Smooth peak-hold blend for the Sparkline bars
+        if self.spectrum.len() != frame.spectrum.len() {
+            self.spectrum = frame.spectrum;
+        } else {
+            for (curr, next) in self.spectrum.iter_mut().zip(frame.spectrum.iter()) {
+                *curr = (*next).max(curr.saturating_sub(12));
+            }
+        }
+
+        self.current_pitch = frame.pitch.clone();
+        if self.completed {
+            return;
+        }
+
+        let target_note = &self.current_lesson().steps[self.step_idx].note;
+
+        if let Some(p) = frame.pitch {
+            if &p.note_full == target_note && p.cents.abs() <= 30.0 {
+                self.hold_frames += 1;
+                if self.hold_frames >= 3 {
+                    self.hold_frames = 0;
+                    self.flash_frames = 8;
+                    if self.step_idx + 1 < self.current_lesson().steps.len() {
+                        self.step_idx += 1;
+                    } else {
+                        self.completed = true;
+                    }
+                }
+            } else {
+                self.hold_frames = 0;
+            }
+        } else {
+            self.hold_frames = 0;
+        }
+    }
+
+    pub fn metronome_state(&self) -> (usize, f64) {
+        if !self.metronome_active {
+            return (0, 1.0);
+        }
+        let bpm = self.current_lesson().tempo_bpm.max(20) as f64;
+        let beats_elapsed = self.beat_start.elapsed().as_secs_f64() * (bpm / 60.0);
+        let beat_idx = (beats_elapsed.floor() as usize) % 4;
+        let phase = beats_elapsed.fract();
+        (beat_idx, phase)
+    }
+
+    fn toggle_metronome(&mut self) {
+        self.metronome_active = !self.metronome_active;
+        if self.metronome_active {
+            self.beat_start = Instant::now(); // Restart cleanly on Beat 1
+        }
+    }
+
+    fn reset_lesson(&mut self) {
+        self.step_idx = 0;
+        self.hold_frames = 0;
+        self.flash_frames = 0;
+        self.completed = false;
+        self.beat_start = Instant::now();
+    }
+
+    pub fn current_lesson(&self) -> &Lesson {
+        &self.lessons[self.lesson_idx]
+    }
+
+    fn next_lesson(&mut self) {
+        self.lesson_idx = (self.lesson_idx + 1) % self.lessons.len();
+        self.menu_idx = self.lesson_idx;
+        self.reset_lesson();
+    }
+
+    fn toggle_lesson_menu(&mut self) {
+        self.show_lesson_menu = !self.show_lesson_menu;
+        if self.show_lesson_menu {
+            self.menu_idx = self.lesson_idx;
+        }
+    }
+
+    fn menu_up(&mut self) {
+        if self.menu_idx == 0 {
+            self.menu_idx = self.lessons.len() - 1;
+        } else {
+            self.menu_idx -= 1;
+        }
+    }
+
+    fn menu_down(&mut self) {
+        self.menu_idx = (self.menu_idx + 1) % self.lessons.len();
+    }
+
+    fn confirm_menu_selection(&mut self) {
+        self.lesson_idx = self.menu_idx;
+        self.show_lesson_menu = false;
+        self.reset_lesson();
+    }
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let lessons = Lesson::load_directory("lessons");
+    if lessons.is_empty() {
+        return Err("No .yml lesson files found in ./lessons/".into());
+    }
+
+    let audio = AudioEngine::start()?;
+    let mut app = App::new(lessons, audio.device_name.clone());
+
+    enable_raw_mode()?;
+    let mut stdout = io::stdout();
+    execute!(stdout, EnterAlternateScreen)?;
+    let backend = CrosstermBackend::new(stdout);
+    let mut terminal = Terminal::new(backend)?;
+
+    let tick_rate = Duration::from_millis(25);
+    let mut last_tick = Instant::now();
+
+    loop {
+        while let Ok(frame) = audio.frame_rx.try_recv() {
+            app.update_audio(frame);
+        }
+
+        terminal.draw(|f| ui::draw(f, &app))?;
+
+        let timeout = tick_rate.saturating_sub(last_tick.elapsed());
+        if event::poll(timeout)? {
+            if let Event::Key(key) = event::read()? {
+                if app.show_lesson_menu {
+                    match key.code {
+                        KeyCode::Esc | KeyCode::Char('l') | KeyCode::Char('q') => {
+                            app.show_lesson_menu = false;
+                        }
+                        KeyCode::Up | KeyCode::Char('k') => app.menu_up(),
+                        KeyCode::Down | KeyCode::Char('j') => app.menu_down(),
+                        KeyCode::Enter => app.confirm_menu_selection(),
+                        _ => {}
+                    }
+                } else {
+                    match key.code {
+                        KeyCode::Char('q') => break,
+                        KeyCode::Char('r') => app.reset_lesson(),
+                        KeyCode::Char('n') => app.next_lesson(),
+                        KeyCode::Char('l') => app.toggle_lesson_menu(),
+                        KeyCode::Char('m') => app.toggle_metronome(),
+                        _ => {}
+                    }
+                }
+            }
+        }
+
+        if last_tick.elapsed() >= tick_rate {
+            app.on_tick();
+            last_tick = Instant::now();
+        }
+    }
+
+    disable_raw_mode()?;
+    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+    terminal.show_cursor()?;
+    Ok(())
+}

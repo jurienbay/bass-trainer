@@ -1,0 +1,23 @@
+id: "01-c-major-groove"
+title: "C Major Triad & Octave Groove"
+difficulty: "Beginner"
+tempo_bpm: 80
+description: "Pluck each note cleanly and hold until the step advances."
+
+steps:
+  - note: "C2"
+    string: 3
+    fret: 3
+    hint: "A string, 3rd fret"
+  - note: "E2"
+    string: 2
+    fret: 2
+    hint: "D string, 2nd fret"
+  - note: "G2"
+    string: 2
+    fret: 5
+    hint: "D string, 5th fret"
+  - note: "C3"
+    string: 1
+    fret: 5
+    hint: "G string, 5th fret"

@@ -1,0 +1,50 @@
+id: "05-12-bar-blues-a"
+title: "12-Bar Blues Box in A"
+difficulty: "Intermediate"
+tempo_bpm: 95
+description: "Essential root-third-fifth-sixth blues pattern through the I–IV–V changes."
+
+steps:
+  # I Chord (A7)
+  - note: "A1"
+    hint: "Root on open A string"
+  - note: "C#2"
+    string: 3
+    fret: 4
+    hint: "Major 3rd — A string, 4th fret"
+  - note: "E2"
+    string: 2
+    fret: 2
+    hint: "5th — D string, 2nd fret"
+  - note: "F#2"
+    string: 2
+    fret: 4
+    hint: "6th — D string, 4th fret"
+  # IV Chord (D7)
+  - note: "D2"
+    hint: "Move pattern across to open D string"
+  - note: "F#2"
+    string: 2
+    fret: 4
+    hint: "Major 3rd — D string, 4th fret"
+  - note: "A2"
+    string: 1
+    fret: 2
+    hint: "5th — G string, 2nd fret"
+  - note: "B2"
+    string: 1
+    fret: 4
+    hint: "6th — G string, 4th fret"
+  # V Chord (E7) turnaround
+  - note: "E1"
+    hint: "Drop down to low E"
+  - note: "G#1"
+    string: 4
+    fret: 4
+    hint: "Major 3rd — E string, 4th fret"
+  - note: "B1"
+    string: 3
+    fret: 2
+    hint: "5th — A string, 2nd fret"
+  - note: "A1"
+    hint: "Resolve back to A"

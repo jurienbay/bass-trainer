@@ -1,0 +1,39 @@
+id: "04-chromatic-spider"
+title: "Chromatic Spider Warmup (Frets 1–4)"
+difficulty: "Beginner"
+tempo_bpm: 80
+description: "Build left-hand finger independence using Index, Middle, Ring, and Pinky on frets 1–4."
+
+steps:
+  - note: "F1"
+    string: 4
+    fret: 1
+    hint: "Index finger — E string, 1st fret"
+  - note: "F#1"
+    string: 4
+    fret: 2
+    hint: "Middle finger — keep Index down!"
+  - note: "G1"
+    string: 4
+    fret: 3
+    hint: "Ring finger — keep 1 & 2 down"
+  - note: "G#1"
+    string: 4
+    fret: 4
+    hint: "Pinky — stretch cleanly behind the fret"
+  - note: "A#1"
+    string: 3
+    fret: 1
+    hint: "Index finger — A string, 1st fret"
+  - note: "B1"
+    string: 3
+    fret: 2
+    hint: "Middle finger — A string, 2nd fret"
+  - note: "C2"
+    string: 3
+    fret: 3
+    hint: "Ring finger — A string, 3rd fret"
+  - note: "C#2"
+    string: 3
+    fret: 4
+    hint: "Pinky — A string, 4th fret"

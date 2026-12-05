@@ -1,0 +1,35 @@
+id: "07-g-major-arpeggio-neck"
+title: "Two-Octave G Major Arpeggio"
+difficulty: "Advanced"
+tempo_bpm: 100
+description: "Connect low position to the 12th fret across all four strings."
+
+steps:
+  - note: "G1"
+    string: 4
+    fret: 3
+    hint: "Middle finger — E string, 3rd fret"
+  - note: "B1"
+    string: 3
+    fret: 2
+    hint: "Index finger — A string, 2nd fret"
+  - note: "D2"
+    string: 3
+    fret: 5
+    hint: "Pinky — A string, 5th fret"
+  - note: "G2"
+    string: 2
+    fret: 5
+    hint: "Pinky — D string, 5th fret"
+  - note: "B2"
+    string: 1
+    fret: 4
+    hint: "Index finger — G string, 4th fret"
+  - note: "D3"
+    string: 1
+    fret: 7
+    hint: "Shift up — Index on G string, 7th fret"
+  - note: "G3"
+    string: 1
+    fret: 12
+    hint: "Pinky on the octave harmonic fret (12th fret)"

@@ -1,0 +1,12 @@
+[package]
+name = "bass-trainner"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ratatui = "0.30"
+crossterm = "0.28"
+cpal = "0.18"
+rustfft = "6.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_yml = "0.0.12"

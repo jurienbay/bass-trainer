@@ -1,0 +1,21 @@
+id: "03-open-strings-control"
+title: "Open Strings & Muting Control"
+difficulty: "Beginner"
+tempo_bpm: 75
+description: "Pluck each open string cleanly and mute the previous string with your fretting hand."
+
+steps:
+  - note: "E1"
+    hint: "Open 4th string (thickest string)"
+  - note: "A1"
+    hint: "Open 3rd string — rest thumb on E string"
+  - note: "D2"
+    hint: "Open 2nd string — mute E and A"
+  - note: "G2"
+    hint: "Open 1st string (thinnest string)"
+  - note: "D2"
+    hint: "Mute the ringing G string cleanly"
+  - note: "A1"
+    hint: "Keep it steady and even"
+  - note: "E1"
+    hint: "Finish clean on low E"
