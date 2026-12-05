@@ -1,16 +1,16 @@
-mod audio;
-mod lesson;
-mod pitch;
-mod ui;
+pub mod ui;
 
-use audio::AudioEngine;
+use bass_trainer::{
+    audio::AudioEngine,
+    lesson::{Lesson, ProgressStore},
+    pitch::{AudioFrame, DetectedPitch},
+};
+
 use crossterm::{
     event::{self, Event, KeyCode},
     execute,
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
-use lesson::{Lesson, ProgressStore};
-use pitch::{AudioFrame, DetectedPitch};
 use ratatui::{Terminal, backend::CrosstermBackend};
 use std::{
     io,

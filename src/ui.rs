@@ -1,5 +1,5 @@
 use crate::App;
-use crate::lesson::note_to_midi;
+use bass_trainer::lesson::note_to_midi;
 use ratatui::{
     Frame,
     layout::{Constraint, Direction, Layout, Rect},
