@@ -16,20 +16,22 @@ pub struct AudioFrame {
 
 pub struct BassPitchDetector {
     sample_rate: f32,
-    fft_size: usize,
+    window_size: usize, // 8192 captured samples
+    fft_size: usize,    // 16384 (2x zero-padded for 2.93 Hz bin resolution)
     window: Vec<f32>,
     planner: FftPlanner<f32>,
 }
 
 impl BassPitchDetector {
-    pub fn new(sample_rate: f32, fft_size: usize) -> Self {
-        let window = (0..fft_size)
-            .map(|i| 0.5 * (1.0 - (2.0 * PI * i as f32 / (fft_size - 1) as f32).cos()))
+    pub fn new(sample_rate: f32, window_size: usize) -> Self {
+        let window = (0..window_size)
+            .map(|i| 0.5 * (1.0 - (2.0 * PI * i as f32 / (window_size - 1) as f32).cos()))
             .collect();
 
         Self {
             sample_rate,
-            fft_size,
+            window_size,
+            fft_size: window_size * 2,
             window,
             planner: FftPlanner::new(),
         }
@@ -40,18 +42,22 @@ impl BassPitchDetector {
         let min_bin = (30.0 / bin_hz).floor() as usize;
         let max_bin = (400.0 / bin_hz).ceil() as usize;
 
-        if samples.len() < self.fft_size {
+        if samples.len() < self.window_size {
             return AudioFrame {
                 pitch: None,
                 spectrum: vec![0; max_bin.saturating_sub(min_bin) + 1],
             };
         }
 
-        let mut buffer: Vec<Complex<f32>> = samples[..self.fft_size]
+        // Apply Hann window to 8192 samples, then zero-pad to 16384
+        let mut buffer = vec![Complex::new(0.0, 0.0); self.fft_size];
+        for (i, (&s, &w)) in samples[..self.window_size]
             .iter()
             .zip(&self.window)
-            .map(|(&s, &w)| Complex::new(s * w, 0.0))
-            .collect();
+            .enumerate()
+        {
+            buffer[i] = Complex::new(s * w, 0.0);
+        }
 
         let fft = self.planner.plan_fft_forward(self.fft_size);
         fft.process(&mut buffer);
@@ -71,7 +77,7 @@ impl BassPitchDetector {
             .map(|&m| ((m / peak_mag) * 100.0).round() as u64)
             .collect();
 
-        // Noise gate via RMS for note locking
+        // Noise gate via RMS
         let rms = (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt();
         if rms < 0.012 {
             return AudioFrame {
