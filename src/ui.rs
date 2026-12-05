@@ -1,11 +1,11 @@
-use crate::lesson::note_to_midi;
 use crate::App;
+use crate::lesson::note_to_midi;
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Gauge, List, ListItem, ListState, Paragraph, Sparkline},
-    Frame,
 };
 
 pub(crate) fn draw(f: &mut Frame, app: &App) {
@@ -411,7 +411,7 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(guide, cols[0]);
 
     // Right: Author Credit + Tail-Wagging Dog
-    let tail = if (app.frame_count / 6) % 2 == 0 {
+    let tail = if (app.frame_count / 6).is_multiple_of(2) {
         "/"
     } else {
         "\\"

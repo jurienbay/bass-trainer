@@ -123,17 +123,14 @@ impl Lesson {
                 if matches!(
                     path.extension().and_then(|s| s.to_str()),
                     Some("yml" | "yaml")
-                ) {
-                    if let Ok(content) = fs::read_to_string(&path) {
-                        if let Ok(mut lesson) = serde_yml::from_str::<Lesson>(&content) {
-                            if !lesson.steps.is_empty() {
-                                for step in &mut lesson.steps {
-                                    step.resolve_position();
-                                }
-                                lessons.push(lesson);
-                            }
-                        }
+                ) && let Ok(content) = fs::read_to_string(&path)
+                    && let Ok(mut lesson) = serde_yml::from_str::<Lesson>(&content)
+                    && !lesson.steps.is_empty()
+                {
+                    for step in &mut lesson.steps {
+                        step.resolve_position();
                     }
+                    lessons.push(lesson);
                 }
             }
         }

@@ -3,8 +3,8 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use std::{
     collections::VecDeque,
     sync::{
-        mpsc::{sync_channel, Receiver},
         Arc, Mutex,
+        mpsc::{Receiver, sync_channel},
     },
     thread,
     time::Duration,

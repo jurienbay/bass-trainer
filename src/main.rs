@@ -7,11 +7,11 @@ use audio::AudioEngine;
 use crossterm::{
     event::{self, Event, KeyCode},
     execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+    terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
 use lesson::{Lesson, ProgressStore};
 use pitch::{AudioFrame, DetectedPitch};
-use ratatui::{backend::CrosstermBackend, Terminal};
+use ratatui::{Terminal, backend::CrosstermBackend};
 use std::{
     io,
     time::{Duration, Instant},
@@ -199,7 +199,12 @@ impl App {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let lessons = Lesson::load_directory("lessons");
+    let lessons_dir = if std::path::Path::new("lessons").exists() {
+        "lessons"
+    } else {
+        "/usr/share/bass-trainer/lessons"
+    };
+    let lessons = Lesson::load_directory(lessons_dir);
     if lessons.is_empty() {
         return Err("No .yml lesson files found in ./lessons/".into());
     }
@@ -224,29 +229,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         terminal.draw(|f| ui::draw(f, &app))?;
 
         let timeout = tick_rate.saturating_sub(last_tick.elapsed());
-        if event::poll(timeout)? {
-            if let Event::Key(key) = event::read()? {
-                if app.show_lesson_menu {
-                    match key.code {
-                        KeyCode::Esc | KeyCode::Char('l') | KeyCode::Char('q') => {
-                            app.show_lesson_menu = false;
-                        }
-                        KeyCode::Up | KeyCode::Char('k') => app.menu_up(),
-                        KeyCode::Down | KeyCode::Char('j') => app.menu_down(),
-                        KeyCode::Enter => app.confirm_menu_selection(),
-                        _ => {}
+        if event::poll(timeout)?
+            && let Event::Key(key) = event::read()?
+        {
+            if app.show_lesson_menu {
+                match key.code {
+                    KeyCode::Esc | KeyCode::Char('l') | KeyCode::Char('q') => {
+                        app.show_lesson_menu = false;
                     }
-                } else {
-                    match key.code {
-                        KeyCode::Char('q') => break,
-                        KeyCode::Char('r') => app.reset_lesson(),
-                        KeyCode::Char('n') => app.next_lesson(),
-                        KeyCode::Char('l') => app.toggle_lesson_menu(),
-                        KeyCode::Char('m') => app.toggle_metronome(),
-                        KeyCode::Char('c') => app.clear_current_progress(),
-                        KeyCode::Char('f') => app.toggle_free_play(),
-                        _ => {}
-                    }
+                    KeyCode::Up | KeyCode::Char('k') => app.menu_up(),
+                    KeyCode::Down | KeyCode::Char('j') => app.menu_down(),
+                    KeyCode::Enter => app.confirm_menu_selection(),
+                    _ => {}
+                }
+            } else {
+                match key.code {
+                    KeyCode::Char('q') => break,
+                    KeyCode::Char('r') => app.reset_lesson(),
+                    KeyCode::Char('n') => app.next_lesson(),
+                    KeyCode::Char('l') => app.toggle_lesson_menu(),
+                    KeyCode::Char('m') => app.toggle_metronome(),
+                    KeyCode::Char('c') => app.clear_current_progress(),
+                    KeyCode::Char('f') => app.toggle_free_play(),
+                    _ => {}
                 }
             }
         }
