@@ -33,6 +33,7 @@ pub(crate) struct App {
     pub menu_idx: usize,
     pub beat_start: Instant,
     pub metronome_active: bool,
+    pub free_play: bool,
     pub progress: ProgressStore,
 }
 
@@ -54,6 +55,7 @@ impl App {
             menu_idx: 0,
             beat_start: Instant::now(),
             metronome_active: true,
+            free_play: false,
             progress: ProgressStore::load(),
         }
     }
@@ -82,6 +84,11 @@ impl App {
         }
     }
 
+    fn toggle_free_play(&mut self) {
+        self.free_play = !self.free_play;
+        self.hold_frames = 0;
+    }
+
     fn update_audio(&mut self, frame: AudioFrame) {
         // Smooth peak-hold blend for the Sparkline bars
         if self.spectrum.len() != frame.spectrum.len() {
@@ -93,7 +100,9 @@ impl App {
         }
 
         self.current_pitch = frame.pitch.clone();
-        if self.completed {
+
+        // In Free-Play mode, don't advance lesson steps
+        if self.free_play || self.completed {
             return;
         }
 
@@ -235,6 +244,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         KeyCode::Char('l') => app.toggle_lesson_menu(),
                         KeyCode::Char('m') => app.toggle_metronome(),
                         KeyCode::Char('c') => app.clear_current_progress(),
+                        KeyCode::Char('f') => app.toggle_free_play(),
                         _ => {}
                     }
                 }

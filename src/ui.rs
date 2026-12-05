@@ -1,3 +1,4 @@
+use crate::lesson::note_to_midi;
 use crate::App;
 use ratatui::{
     layout::{Constraint, Direction, Layout, Rect},
@@ -132,15 +133,30 @@ fn draw_metronome(f: &mut Frame, app: &App, area: Rect) {
 fn draw_fretboard(f: &mut Frame, app: &App, area: Rect) {
     let lesson = app.current_lesson();
     let step = &lesson.steps[app.step_idx];
-    let strings = [(1, "G"), (2, "D"), (3, "A"), (4, "E")];
+    // (string_num, label, open_midi)
+    let strings = [
+        (1u8, "G", 43i32),
+        (2u8, "D", 38i32),
+        (3u8, "A", 33i32),
+        (4u8, "E", 28i32),
+    ];
+
+    let detected_midi = app
+        .current_pitch
+        .as_ref()
+        .and_then(|p| note_to_midi(&p.note_full));
 
     let mut board_lines = vec![Line::from(
         "    0   1   2   3   4   5   6   7   8   9  10  11  12",
     )];
 
-    for (str_num, label) in strings {
-        let is_target_string = !app.completed && step.string == Some(str_num);
-        let is_vibrating = is_target_string && app.current_pitch.is_some();
+    for (str_num, label, open_midi) in strings {
+        let is_target_string = !app.free_play && !app.completed && step.string == Some(str_num);
+        let is_vibrating = if app.free_play {
+            detected_midi.is_some()
+        } else {
+            is_target_string && app.current_pitch.is_some()
+        };
 
         let wire_segment = if is_vibrating {
             match app.frame_count % 4 {
@@ -161,34 +177,71 @@ fn draw_fretboard(f: &mut Frame, app: &App, area: Rect) {
         )];
 
         for fret in 0..=12u8 {
-            let is_target_fret = is_target_string && step.fret == Some(fret);
+            let cell_midi = open_midi + (fret as i32);
 
-            if is_target_fret {
-                let bg = if app.flash_frames > 0 {
-                    Color::LightCyan
+            if app.free_play {
+                if let (Some(det_midi), Some(p)) = (detected_midi, app.current_pitch.as_ref()) {
+                    if cell_midi == det_midi {
+                        // Exact pitch match across the neck
+                        let marker = format!("{:^4}", format!("[{}]", p.note_full));
+                        spans.push(Span::styled(
+                            marker,
+                            Style::default()
+                                .fg(Color::Black)
+                                .bg(Color::Green)
+                                .add_modifier(Modifier::BOLD),
+                        ));
+                    } else if cell_midi.rem_euclid(12) == det_midi.rem_euclid(12) {
+                        // Octave match (same note name, different octave)
+                        let note_only = p
+                            .note_full
+                            .trim_end_matches(|c: char| c.is_ascii_digit() || c == '-');
+                        let marker = format!("{:^4}", format!("({})", note_only));
+                        spans.push(Span::styled(
+                            marker,
+                            Style::default()
+                                .fg(Color::Cyan)
+                                .add_modifier(Modifier::BOLD),
+                        ));
+                    } else {
+                        spans.push(Span::raw(wire_segment));
+                    }
                 } else {
-                    Color::Green
-                };
-                // Fixed 4-char width so sharps like [F#2] don't shift fret bars
-                let marker = format!("{:^4}", format!("[{}]", step.note));
-                spans.push(Span::styled(
-                    marker,
-                    Style::default()
-                        .fg(Color::Black)
-                        .bg(bg)
-                        .add_modifier(Modifier::BOLD),
-                ));
+                    spans.push(Span::raw(wire_segment));
+                }
             } else {
-                spans.push(Span::raw(wire_segment));
+                let is_target_fret = is_target_string && step.fret == Some(fret);
+                if is_target_fret {
+                    let bg = if app.flash_frames > 0 {
+                        Color::LightCyan
+                    } else {
+                        Color::Green
+                    };
+                    let marker = format!("{:^4}", format!("[{}]", step.note));
+                    spans.push(Span::styled(
+                        marker,
+                        Style::default()
+                            .fg(Color::Black)
+                            .bg(bg)
+                            .add_modifier(Modifier::BOLD),
+                    ));
+                } else {
+                    spans.push(Span::raw(wire_segment));
+                }
             }
         }
         board_lines.push(Line::from(spans));
     }
 
-    let border_style = if app.flash_frames > 0 {
-        Style::default().fg(Color::LightCyan)
+    let (title, border_style) = if app.free_play {
+        (
+            "Fretboard [FREE-PLAY / JAM MODE]",
+            Style::default().fg(Color::Cyan),
+        )
+    } else if app.flash_frames > 0 {
+        ("Fretboard", Style::default().fg(Color::LightCyan))
     } else {
-        Style::default()
+        ("Fretboard", Style::default())
     };
 
     f.render_widget(
@@ -196,7 +249,7 @@ fn draw_fretboard(f: &mut Frame, app: &App, area: Rect) {
             Block::default()
                 .borders(Borders::ALL)
                 .border_style(border_style)
-                .title("Fretboard"),
+                .title(title),
         ),
         area,
     );
@@ -228,7 +281,14 @@ fn draw_tuner_panel(f: &mut Frame, app: &App, area: Rect) {
     let lesson = app.current_lesson();
     let step = &lesson.steps[app.step_idx];
 
-    let target_line = if app.completed {
+    let target_line = if app.free_play {
+        Line::from(Span::styled(
+            "Free-Play Mode: Pluck any note to map unisons [..] & octaves (..)",
+            Style::default()
+                .fg(Color::Cyan)
+                .add_modifier(Modifier::BOLD),
+        ))
+    } else if app.completed {
         Line::from(Span::styled(
             "Lesson Complete! [r] repeat | [n] next",
             Style::default()
@@ -344,7 +404,8 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     let hint_str = step.hint.as_deref().unwrap_or("Play the highlighted note.");
     let guide = Paragraph::new(vec![
         Line::from(format!("Hint: {}", hint_str)),
-        Line::from("Controls: [l] Lessons   [m] Metronome   [r] Restart   [c] Clear ✓   [n] Next   [q] Quit"),
+        Line::from("Controls: [f] Free-Play  [l] Lessons  [m] Metronome  [r] Restart  [c] Clear ✓  [n] Next  [q] Quit"),
+
     ])
     .block(Block::default().borders(Borders::ALL).title("Guide"));
     f.render_widget(guide, cols[0]);
