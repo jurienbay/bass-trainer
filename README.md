@@ -1,5 +1,8 @@
 # 🎸 bass-trainer
 
+[![CI & Fedora RPM](https://github.com/jurienbay/bass-trainer/actions/workflows/ci.yml/badge.svg)](https://github.com/jurienbay/bass-trainer/actions/workflows/ci.yml)
+[![Fedora RPM](https://shields.io)](https://github.com/jurienbay/bass-trainer/releases)
+
 A terminal-based bass guitar trainer written in Rust using **Ratatui**,
 **cpal**, and **rustfft**. It captures live audio from your bass, detects
 low-end fundamentals using the **Harmonic Product Spectrum (HPS)** algorithm,
