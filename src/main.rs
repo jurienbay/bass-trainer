@@ -140,7 +140,7 @@ impl App {
                 }
             } else {
                 self.hold_frames = 0;
-                self.wrong_frames += 1;
+                self.wrong_frames = self.wrong_frames.saturating_add(1);
                 // Break streak only if a wrong note is sustained (~150ms)
                 if self.wrong_frames >= 6 {
                     self.streak = 0;
