@@ -7,6 +7,7 @@ use ratatui::{
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Gauge, List, ListItem, ListState, Paragraph, Sparkline},
 };
+use std::time::Duration;
 
 pub(crate) fn draw(f: &mut Frame, app: &App) {
     let chunks = Layout::default()
@@ -396,7 +397,7 @@ fn render_tuner_bar(cents: Option<f32>) -> Line<'static> {
 fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     let cols = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(75), Constraint::Percentage(25)])
+        .constraints([Constraint::Percentage(72), Constraint::Percentage(28)])
         .split(area);
 
     // Left: Lesson Hint & Keybindings
@@ -410,13 +411,13 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
     .block(Block::default().borders(Borders::ALL).title("Guide"));
     f.render_widget(guide, cols[0]);
 
-    // Right: Author Credit + Tail-Wagging Dog
-    let tail = if (app.frame_count / 6).is_multiple_of(2) {
-        "/"
+    // Right: Author Credit + Reactive Streak Dog
+    let (dog_art, mood_text, dog_color) = animate_dog(app);
+    let streak_badge = if app.best_streak > 0 {
+        format!("  [Best: {}]", app.best_streak)
     } else {
-        "\\"
+        String::new()
     };
-    let dog_art = format!("{}^..^ /", tail);
 
     let credit = Paragraph::new(vec![
         Line::from(vec![
@@ -427,15 +428,96 @@ fn draw_footer(f: &mut Frame, app: &App, area: Rect) {
                     .fg(Color::Cyan)
                     .add_modifier(Modifier::BOLD),
             ),
+            Span::styled(streak_badge, Style::default().fg(Color::DarkGray)),
         ]),
         Line::from(vec![
-            Span::styled(dog_art, Style::default().fg(Color::Yellow)),
-            Span::raw("  study study study..."),
+            Span::styled(
+                dog_art,
+                Style::default().fg(dog_color).add_modifier(Modifier::BOLD),
+            ),
+            Span::raw(format!("  {}", mood_text)),
         ]),
     ])
     .block(Block::default().borders(Borders::ALL).title("Credits"));
 
     f.render_widget(credit, cols[1]);
+}
+
+fn animate_dog(app: &App) -> (String, String, Color) {
+    let tail = if (app.frame_count / 5).is_multiple_of(2) {
+        "/"
+    } else {
+        "\\"
+    };
+    let fast_tail = if (app.frame_count / 2).is_multiple_of(2) {
+        "/"
+    } else {
+        "\\"
+    };
+
+    // 1. Lesson Complete Celebration Jump
+    if app.completed {
+        let jump = if (app.frame_count / 4).is_multiple_of(2) {
+            "\\^o^/ ★"
+        } else {
+            "/^o^\\ ☆"
+        };
+        return (jump.into(), "WOOF! Done!".into(), Color::Green);
+    }
+
+    // 2. Snoozing after 15 seconds of silence
+    if app.last_note_time.elapsed() > Duration::from_secs(15) && app.current_pitch.is_none() {
+        let zzz = match (app.frame_count / 8) % 3 {
+            0 => "z..",
+            1 => "zZ.",
+            _ => "zZz",
+        };
+        return (
+            format!("(-.-) {}", zzz),
+            "(snoozing)".into(),
+            Color::DarkGray,
+        );
+    }
+
+    // 3. 10+ Streak: Sunglasses Groove Mode
+    if app.streak >= 10 {
+        return (
+            format!("{}^■_■^/", fast_tail),
+            format!("{}x GROOVE!", app.streak),
+            Color::LightCyan,
+        );
+    }
+
+    // 4. 5+ Streak: Star-Eyed Hyped Mode
+    if app.streak >= 5 {
+        return (
+            format!("{}^★.★^/", fast_tail),
+            format!("{}x streak!", app.streak),
+            Color::LightYellow,
+        );
+    }
+
+    // 5. Active Note Detected: Perked Ears & Head Bob
+    if app.current_pitch.is_some() {
+        let ears = if (app.frame_count / 3).is_multiple_of(2) {
+            format!("{}^o.o^/", fast_tail)
+        } else {
+            format!("{}-o.o-\\", fast_tail)
+        };
+        let label = if app.streak > 0 {
+            format!("♪ {}x", app.streak)
+        } else {
+            "♪ listening".into()
+        };
+        return (ears, label, Color::Green);
+    }
+
+    // 6. Default Idle Wag
+    (
+        format!("{}^..^ /", tail),
+        "study study study...".into(),
+        Color::Yellow,
+    )
 }
 
 fn draw_lesson_popup(f: &mut Frame, app: &App) {

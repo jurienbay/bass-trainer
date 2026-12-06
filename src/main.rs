@@ -22,6 +22,10 @@ pub(crate) struct App {
     pub lesson_idx: usize,
     pub step_idx: usize,
     pub hold_frames: u8,
+    pub wrong_frames: u8,
+    pub streak: u32,
+    pub best_streak: u32,
+    pub last_note_time: Instant,
     pub current_pitch: Option<DetectedPitch>,
     pub display_cents: Option<f32>,
     pub flash_frames: u8,
@@ -44,6 +48,10 @@ impl App {
             lesson_idx: 0,
             step_idx: 0,
             hold_frames: 0,
+            wrong_frames: 0,
+            streak: 0,
+            best_streak: 0,
+            last_note_time: Instant::now(),
             current_pitch: None,
             display_cents: None,
             flash_frames: 0,
@@ -99,6 +107,10 @@ impl App {
             }
         }
 
+        if frame.pitch.is_some() {
+            self.last_note_time = Instant::now();
+        }
+
         self.current_pitch = frame.pitch.clone();
 
         // In Free-Play mode, don't advance lesson steps
@@ -110,10 +122,14 @@ impl App {
 
         if let Some(p) = frame.pitch {
             if &p.note_full == target_note && p.cents.abs() <= 30.0 {
+                self.wrong_frames = 0;
                 self.hold_frames += 1;
                 if self.hold_frames >= 3 {
                     self.hold_frames = 0;
                     self.flash_frames = 8;
+                    self.streak += 1;
+                    self.best_streak = self.best_streak.max(self.streak);
+
                     if self.step_idx + 1 < self.current_lesson().steps.len() {
                         self.step_idx += 1;
                     } else {
@@ -124,9 +140,15 @@ impl App {
                 }
             } else {
                 self.hold_frames = 0;
+                self.wrong_frames += 1;
+                // Break streak only if a wrong note is sustained (~150ms)
+                if self.wrong_frames >= 6 {
+                    self.streak = 0;
+                }
             }
         } else {
             self.hold_frames = 0;
+            self.wrong_frames = 0;
         }
     }
 
@@ -151,6 +173,8 @@ impl App {
     fn reset_lesson(&mut self) {
         self.step_idx = 0;
         self.hold_frames = 0;
+        self.wrong_frames = 0;
+        self.streak = 0;
         self.flash_frames = 0;
         self.completed = false;
         self.beat_start = Instant::now();
