@@ -128,11 +128,11 @@ $$m = 69 + 12 \log_2\left(\frac{f_{\text{est}}}{440}\right)$$
 Rounding to the nearest integer gives the discrete semitone $m_{\text{round}} = \lfloor m \rceil$, from which the pitch class, octave, and tuning deviation in
 **cents** ($1\text{ semitone} = 100\text{ cents}$) are derived:
 
-$$\text{pitch\_class} = m_{\text{round}} \bmod 12, \qquad \text{octave} = \left\lfloor \frac{m_{\text{round}}}{12} \right\rfloor - 1$$
+$$\text{pitch\\_class} = m_{\text{round}} \bmod 12, \qquad \text{octave} = \left\lfloor \frac{m_{\text{round}}}{12} \right\rfloor - 1$$
 
 $$\text{cents} = 100 \cdot (m - m_{\text{round}})$$
 
-A step in a lesson locks in when $\text{note}_{\text{detected}} = \text{note}_{\text{target}}$ and $|\text{cents}| \le 30$ for 3 consecutive
+A step in a lesson locks in when $\text{note}\_{\text{detected}} = \text{note}\_{\text{target}}$ and $|\text{cents}| \le 30$ for 3 consecutive
 analysis frames (`~75 ms`).
 
 ---
