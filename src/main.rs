@@ -111,13 +111,28 @@ impl App {
             return;
         }
 
-        let target_note = &self.current_lesson().steps[self.step_idx].note;
+        let step = &self.current_lesson().steps[self.step_idx];
+        let target_note = &step.note;
+
+        // Legato techniques settle fast (2 frames); percussive slaps/pops forgive click transients
+        let required_hold = self.required_hold();
+        let wrong_tolerance = match step.technique {
+            Some(
+                bass_trainer::lesson::Technique::Hammer
+                | bass_trainer::lesson::Technique::PullOff
+                | bass_trainer::lesson::Technique::Slide,
+            ) => 8,
+            Some(bass_trainer::lesson::Technique::Slap | bass_trainer::lesson::Technique::Pop) => {
+                10
+            }
+            _ => 6,
+        };
 
         if let Some(p) = frame.pitch {
-            if &p.note_full == target_note && p.cents.abs() <= 30.0 {
+            if &p.note_full == target_note && p.cents.abs() <= 35.0 {
                 self.wrong_frames = 0;
                 self.hold_frames += 1;
-                if self.hold_frames >= 3 {
+                if self.hold_frames >= required_hold {
                     self.hold_frames = 0;
                     self.flash_frames = 8;
                     self.streak += 1;
@@ -134,14 +149,24 @@ impl App {
             } else {
                 self.hold_frames = 0;
                 self.wrong_frames = self.wrong_frames.saturating_add(1);
-                // Break streak only if a wrong note is sustained (~150ms)
-                if self.wrong_frames >= 6 {
+                if self.wrong_frames >= wrong_tolerance {
                     self.streak = 0;
                 }
             }
         } else {
             self.hold_frames = 0;
             self.wrong_frames = 0;
+        }
+    }
+
+    pub fn required_hold(&self) -> u8 {
+        match self.current_lesson().steps[self.step_idx].technique {
+            Some(
+                bass_trainer::lesson::Technique::Hammer
+                | bass_trainer::lesson::Technique::PullOff
+                | bass_trainer::lesson::Technique::Slide,
+            ) => 2,
+            _ => 3,
         }
     }
 

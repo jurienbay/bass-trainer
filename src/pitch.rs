@@ -24,8 +24,15 @@ pub struct BassPitchDetector {
 
 impl BassPitchDetector {
     pub fn new(sample_rate: f32, window_size: usize) -> Self {
+        // Right-skewed Hann window (u = x^3.5):
+        // Peaks at x ≈ 0.82 (newest ~31ms) while tapering smoothly to 0 at both ends,
+        // letting rapid hammer-ons overtake older plucked notes without spectral leakage.
         let window = (0..window_size)
-            .map(|i| 0.5 * (1.0 - (2.0 * PI * i as f32 / (window_size - 1) as f32).cos()))
+            .map(|i| {
+                let x = i as f32 / (window_size - 1) as f32;
+                let u = x.powf(3.5);
+                0.5 * (1.0 - (2.0 * PI * u).cos())
+            })
             .collect();
 
         Self {
@@ -77,9 +84,13 @@ impl BassPitchDetector {
             .map(|&m| ((m / peak_mag) * 100.0).round() as u64)
             .collect();
 
+        // Measure RMS on the newest 2048 samples (~42ms) so quiet hammer-ons don't get gated out
+        let recent_start = self.window_size.saturating_sub(2048);
+        let recent_slice = &samples[recent_start..self.window_size];
+        let rms =
+            (recent_slice.iter().map(|s| s * s).sum::<f32>() / recent_slice.len() as f32).sqrt();
         // Noise gate via RMS
-        let rms = (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt();
-        if rms < 0.012 {
+        if rms < 0.008 {
             return AudioFrame {
                 pitch: None,
                 spectrum: vec![0; spectrum.len()],

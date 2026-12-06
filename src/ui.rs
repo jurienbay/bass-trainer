@@ -359,11 +359,12 @@ fn draw_tuner_panel(f: &mut Frame, app: &App, area: Rect) {
 
     f.render_widget(Paragraph::new(render_tuner_bar(app.display_cents)), rows[2]);
 
-    let hold_ratio = (app.hold_frames as f64 / 3.0).clamp(0.0, 1.0);
+    let req_hold = app.required_hold();
+    let hold_ratio = (app.hold_frames as f64 / req_hold as f64).clamp(0.0, 1.0);
     let gauge = Gauge::default()
         .gauge_style(Style::default().fg(Color::Cyan).bg(Color::DarkGray))
         .ratio(hold_ratio)
-        .label(format!("Note Lock: {}/3", app.hold_frames));
+        .label(format!("Note Lock: {}/{}", app.hold_frames, req_hold));
     f.render_widget(gauge, rows[3]);
 
     // Right: Live Bass Spectrum Sparkline (30 Hz - 400 Hz)

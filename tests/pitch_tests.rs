@@ -106,3 +106,52 @@ fn freq_to_note_calculates_cents_and_octaves() {
     assert_eq!((note_low, oct_low), ("A#", 1));
     assert!(cents_low.abs() < 0.5);
 }
+
+#[test]
+fn detects_rapid_hammer_on_transition_in_newest_samples() {
+    let sample_rate = 48_000.0;
+    let window_size = 8192;
+    let mut detector = BassPitchDetector::new(sample_rate, window_size);
+
+    let f2 = 87.307; // Plucked note occupying the older ~115ms
+    let g2 = 97.999; // Hammer-on note occupying only the newest ~55ms (lower amplitude)
+    let transition_idx = 5500;
+
+    let mut buffer = Vec::with_capacity(window_size);
+
+    // Older samples: loud F2 pluck
+    buffer.extend(synth_signal(
+        sample_rate,
+        transition_idx,
+        &[
+            (f2, 0.45),
+            (f2 * 2.0, 0.50),
+            (f2 * 3.0, 0.30),
+            (f2 * 4.0, 0.15),
+        ],
+    ));
+
+    // Newest 2692 samples (~56ms): softer G2 hammer-on
+    buffer.extend(synth_signal(
+        sample_rate,
+        window_size - transition_idx,
+        &[
+            (g2, 0.22),
+            (g2 * 2.0, 0.25),
+            (g2 * 3.0, 0.15),
+            (g2 * 4.0, 0.08),
+        ],
+    ));
+
+    let frame = detector.analyze(&buffer);
+    let pitch = frame
+        .pitch
+        .expect("Should detect new note during rapid hammer-on");
+
+    assert_eq!(pitch.note_full, "G2");
+    assert!(
+        pitch.cents.abs() < 20.0,
+        "G2 hammer-on cents deviation too high: {}",
+        pitch.cents
+    );
+}
