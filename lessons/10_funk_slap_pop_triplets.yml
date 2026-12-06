@@ -1,0 +1,57 @@
+id: "10-funk-slap-pop-triplets"
+title: "Funk Slap-Hammer-Pop Rolls"
+difficulty: "Intermediate"
+tempo_bpm: 100
+description: "Classic three-note slap motif: thumb slap on the low root, hammer-on a whole step, then pop the octave."
+
+steps:
+  # G7 Groove
+  - note: "G1"
+    string: 4
+    fret: 3
+    technique: "SLAP"
+    hint: "Slap G on E string, 3rd fret"
+  - note: "A1"
+    string: 4
+    fret: 5
+    technique: "HAMMER"
+    hint: "Hammer onto 5th fret with pinky"
+  - note: "G2"
+    string: 2
+    fret: 5
+    technique: "POP"
+    hint: "Pop octave G on D string, 5th fret with index finger"
+
+  # A7 Groove
+  - note: "A1"
+    string: 4
+    fret: 5
+    technique: "SLAP"
+    hint: "Shift up and slap A on E string, 5th fret"
+  - note: "B1"
+    string: 4
+    fret: 7
+    technique: "HAMMER"
+    hint: "Hammer onto 7th fret with pinky"
+  - note: "A2"
+    string: 2
+    fret: 7
+    technique: "POP"
+    hint: "Pop octave A on D string, 7th fret"
+
+  # C9 Groove
+  - note: "C2"
+    string: 3
+    fret: 3
+    technique: "SLAP"
+    hint: "Cross to A string, 3rd fret"
+  - note: "D2"
+    string: 3
+    fret: 5
+    technique: "HAMMER"
+    hint: "Hammer onto 5th fret on A string"
+  - note: "C3"
+    string: 1
+    fret: 5
+    technique: "POP"
+    hint: "Pop high C on G string, 5th fret"

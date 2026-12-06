@@ -1,0 +1,70 @@
+id: "11-citypop-splendor-groove"
+title: "Citypop Slap & Chromatic Walkup"
+difficulty: "Advanced"
+tempo_bpm: 112
+description: "Syncopated citypop slap line mixing octave pops, hammer-ons, and a chromatic turnaround."
+
+steps:
+  # Fmaj7 -> G6 Citypop Lift
+  - note: "F1"
+    string: 4
+    fret: 1
+    technique: "SLAP"
+    hint: "Thumb slap on F (E string, 1st fret)"
+  - note: "F2"
+    string: 2
+    fret: 3
+    technique: "POP"
+    hint: "Index pop on octave F (D string, 3rd fret)"
+  - note: "G2"
+    string: 2
+    fret: 5
+    technique: "HAMMER"
+    hint: "Hammer-on from F2 to G2 with pinky"
+  - note: "G1"
+    string: 4
+    fret: 3
+    technique: "SLAP"
+    hint: "Drop thumb back down to G1 (E string, 3rd fret)"
+  - note: "G2"
+    string: 2
+    fret: 5
+    technique: "POP"
+    hint: "Pop octave G2 on D string, 5th fret"
+
+  # Am7 Resolution + Chromatic Walkup
+  - note: "A1"
+    string: 3
+    fret: 0
+    technique: "SLAP"
+    hint: "Slap open A string"
+  - note: "G2"
+    string: 1
+    fret: 0
+    technique: "POP"
+    hint: "Pop open G string (minor 7th)"
+  - note: "A2"
+    string: 1
+    fret: 2
+    technique: "HAMMER"
+    hint: "Hammer onto 2nd fret of G string"
+  - note: "C2"
+    string: 3
+    fret: 3
+    technique: "SLAP"
+    hint: "Chromatic walkup: slap C (A string, 3rd fret)"
+  - note: "C#2"
+    string: 3
+    fret: 4
+    technique: "HAMMER"
+    hint: "Hammer onto C# (A string, 4th fret)"
+  - note: "D2"
+    string: 3
+    fret: 5
+    technique: "SLAP"
+    hint: "Slap D (A string, 5th fret)"
+  - note: "E2"
+    string: 3
+    fret: 7
+    technique: "SLIDE"
+    hint: "Slide up to E2 (7th fret) to resolve"

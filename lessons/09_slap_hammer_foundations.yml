@@ -1,0 +1,37 @@
+id: "09-slap-hammer-foundations"
+title: "Slap & Hammer-On Foundations"
+difficulty: "Intermediate"
+tempo_bpm: 92
+description: "Combine thumb slaps with clean left-hand hammer-ons on the E and A strings."
+
+steps:
+  - note: "E1"
+    string: 4
+    fret: 0
+    technique: "SLAP"
+    hint: "Bounce thumb off open E string"
+  - note: "G1"
+    string: 4
+    fret: 3
+    technique: "HAMMER"
+    hint: "Hammer onto 3rd fret with ring finger without re-slapping"
+  - note: "A1"
+    string: 3
+    fret: 0
+    technique: "SLAP"
+    hint: "Mute E string and slap open A string"
+  - note: "B1"
+    string: 3
+    fret: 2
+    technique: "HAMMER"
+    hint: "Hammer onto 2nd fret with index finger"
+  - note: "D2"
+    string: 3
+    fret: 5
+    technique: "HAMMER"
+    hint: "Hammer onto 5th fret with pinky for a legato roll"
+  - note: "E1"
+    string: 4
+    fret: 0
+    technique: "SLAP"
+    hint: "Land firmly back on open E"
