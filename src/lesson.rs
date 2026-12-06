@@ -22,6 +22,7 @@ pub struct LessonStep {
     pub note: String,       // e.g., "C2", "F#1", "Bb2"
     pub string: Option<u8>, // 1=G, 2=D, 3=A, 4=E
     pub fret: Option<u8>,   // 0..=12
+    pub technique: Option<Technique>,
     pub hint: Option<String>,
 }
 
@@ -136,6 +137,44 @@ impl Lesson {
         }
         lessons.sort_by(|a, b| a.id.cmp(&b.id));
         lessons
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Technique {
+    Pluck,
+    Slap,
+    Pop,
+    Hammer,
+    #[serde(alias = "PULL_OFF", alias = "PULL-OFF")]
+    PullOff,
+    Slide,
+}
+
+impl Technique {
+    /// Short 1-character badge for the 4-char fretboard cell
+    pub fn short_icon(self) -> &'static str {
+        match self {
+            Technique::Pluck => "",
+            Technique::Slap => "S",
+            Technique::Pop => "P",
+            Technique::Hammer => "H",
+            Technique::PullOff => "p",
+            Technique::Slide => "/",
+        }
+    }
+
+    /// Full label for the Pitch & Progress banner
+    pub fn label(self) -> &'static str {
+        match self {
+            Technique::Pluck => "PLUCK",
+            Technique::Slap => "SLAP (Thumb)",
+            Technique::Pop => "POP (Index)",
+            Technique::Hammer => "HAMMER-ON",
+            Technique::PullOff => "PULL-OFF",
+            Technique::Slide => "SLIDE",
+        }
     }
 }
 

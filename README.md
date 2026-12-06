@@ -201,7 +201,19 @@ Lessons are loaded automatically at startup and sorted alphabetically by `id`.
 | **`note`** | `string` | Yes | Target pitch in scientific pitch notation using sharps (e.g., `"E1"`, `"C#2"`, `"G3"`). |
 | **`string`** | `integer` | No | Bass string number: `1` (`G`), `2` (`D`), `3` (`A`), or `4` (`E`). Auto-mapped if omitted. |
 | **`fret`** | `integer` | No | Fret number (`0` to `12`). Auto-mapped to the lowest playable fret if omitted. |
+| **`technique`** | `string` | No | Articulation cue (`"SLAP"`, `"POP"`, `"HAMMER"`, `"PULLOFF"`, `"SLIDE"`, or `"PLUCK"`). |
 | **`hint`** | `string` | No | Finger placement or muting tip shown in the bottom **Guide** panel. |
+
+#### Supported `technique` Values
+
+| Value | Fretboard Icon | Highlight Color | Description |
+| :--- | :--- | :--- | :--- |
+| **`"SLAP"`** | `S` (e.g., `SF1\|`) | Magenta | Thumb slap strike near the end of the fretboard. |
+| **`"POP"`** | `P` (e.g., `PF2\|`) | Yellow | Index/middle finger snap under the `D` or `G` string. |
+| **`"HAMMER"`** | `H` (e.g., `HA2\|`) | Cyan | Left-hand hammer-on without re-plucking. |
+| **`"PULLOFF"`** | `p` (e.g., `pG2\|`) | Cyan | Left-hand pull-off (also accepts `"PULL_OFF"` or `"PULL-OFF"`). |
+| **`"SLIDE"`** | `/` (e.g., `/D3\|`) | Cyan | Slide into the target fret. |
+| **`"PLUCK"`** | *(none)* (`[C2]`) | Green | Standard fingerstyle or pick pluck (default when omitted). |
 
 ---
 

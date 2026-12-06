@@ -1,4 +1,4 @@
-use bass_trainer::lesson::{Lesson, LessonStep, note_to_midi};
+use bass_trainer::lesson::{Lesson, LessonStep, Technique, note_to_midi};
 
 #[test]
 fn parses_standard_sharps_and_flats_to_midi() {
@@ -17,6 +17,7 @@ fn resolves_lowest_fret_when_string_and_fret_omitted() {
         note: "C2".into(),
         string: None,
         fret: None,
+        technique: None,
         hint: None,
     };
     c2.resolve_position();
@@ -27,6 +28,7 @@ fn resolves_lowest_fret_when_string_and_fret_omitted() {
         note: "G2".into(),
         string: None,
         fret: None,
+        technique: None,
         hint: None,
     };
     g2.resolve_position();
@@ -40,6 +42,7 @@ fn respects_explicit_string_override() {
         note: "G2".into(),
         string: Some(2), // Force D string
         fret: None,
+        technique: None,
         hint: None,
     };
     g2_on_d.resolve_position();
@@ -73,5 +76,53 @@ steps:
     assert_eq!(
         (lesson.steps[1].string, lesson.steps[1].fret),
         (Some(3), Some(3))
+    );
+}
+
+#[test]
+fn deserializes_all_technique_variants_and_aliases() {
+    let yaml = r#"
+id: "test-techniques"
+title: "Technique Coverage"
+difficulty: "Intermediate"
+tempo_bpm: 105
+description: "Verifies every Technique enum variant and serde alias"
+steps:
+  - note: "E1"
+    technique: "SLAP"
+  - note: "E2"
+    technique: "POP"
+  - note: "F#2"
+    technique: "HAMMER"
+  - note: "E2"
+    technique: "PULLOFF"
+  - note: "D2"
+    technique: "PULL_OFF"
+  - note: "B1"
+    technique: "PULL-OFF"
+  - note: "D2"
+    technique: "SLIDE"
+  - note: "A1"
+    technique: "PLUCK"
+  - note: "E1"
+"#;
+
+    let lesson: Lesson =
+        serde_yml::from_str(yaml).expect("Should deserialize all technique variants");
+
+    let parsed: Vec<Option<Technique>> = lesson.steps.iter().map(|s| s.technique).collect();
+    assert_eq!(
+        parsed,
+        vec![
+            Some(Technique::Slap),
+            Some(Technique::Pop),
+            Some(Technique::Hammer),
+            Some(Technique::PullOff),
+            Some(Technique::PullOff),
+            Some(Technique::PullOff),
+            Some(Technique::Slide),
+            Some(Technique::Pluck),
+            None,
+        ]
     );
 }

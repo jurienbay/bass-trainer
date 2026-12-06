@@ -1,5 +1,5 @@
 use crate::App;
-use bass_trainer::lesson::note_to_midi;
+use bass_trainer::lesson::{Technique, note_to_midi};
 use ratatui::{
     Frame,
     layout::{Constraint, Direction, Layout, Rect},
@@ -213,12 +213,24 @@ fn draw_fretboard(f: &mut Frame, app: &App, area: Rect) {
             } else {
                 let is_target_fret = is_target_string && step.fret == Some(fret);
                 if is_target_fret {
-                    let bg = if app.flash_frames > 0 {
-                        Color::LightCyan
+                    let (bg, icon) = if app.flash_frames > 0 {
+                        (Color::LightCyan, "")
                     } else {
-                        Color::Green
+                        match step.technique {
+                            Some(Technique::Slap) => (Color::LightMagenta, "S"),
+                            Some(Technique::Pop) => (Color::LightYellow, "P"),
+                            Some(t) => (Color::Cyan, t.short_icon()),
+                            None => (Color::Green, ""),
+                        }
                     };
-                    let marker = format!("{:^4}", format!("[{}]", step.note));
+
+                    // Keeps every cell strictly 4 chars wide (e.g. "SF1|" or "[C2]")
+                    let marker = if icon.is_empty() {
+                        format!("{:^4}", format!("[{}]", step.note))
+                    } else {
+                        format!("{:^3}|", format!("{}{}", icon, step.note))
+                    };
+
                     spans.push(Span::styled(
                         marker,
                         Style::default()
@@ -297,7 +309,7 @@ fn draw_tuner_panel(f: &mut Frame, app: &App, area: Rect) {
                 .add_modifier(Modifier::BOLD),
         ))
     } else {
-        Line::from(vec![
+        let mut spans = vec![
             Span::raw(format!(
                 "Step {}/{}: Play ",
                 app.step_idx + 1,
@@ -309,7 +321,24 @@ fn draw_tuner_panel(f: &mut Frame, app: &App, area: Rect) {
                     .fg(Color::Cyan)
                     .add_modifier(Modifier::BOLD),
             ),
-        ])
+        ];
+
+        if let Some(tech) = step.technique {
+            let badge_color = match tech {
+                Technique::Slap => Color::LightMagenta,
+                Technique::Pop => Color::LightYellow,
+                _ => Color::Cyan,
+            };
+            spans.push(Span::raw("  "));
+            spans.push(Span::styled(
+                format!("[{}]", tech.label()),
+                Style::default()
+                    .fg(badge_color)
+                    .add_modifier(Modifier::BOLD),
+            ));
+        }
+
+        Line::from(spans)
     };
     f.render_widget(Paragraph::new(target_line), rows[0]);
 

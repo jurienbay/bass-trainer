@@ -1,0 +1,32 @@
+id: "08-citypop-slap-octaves"
+title: "Citypop Slap & Octave Pop Drill"
+difficulty: "Intermediate"
+tempo_bpm: 105
+description: "Strike roots with your thumb [S] and pop octaves with your index finger [P]."
+
+steps:
+  - note: "F1"
+    string: 4
+    fret: 1
+    technique: "SLAP"
+    hint: "Bounce thumb off the E string, 1st fret"
+  - note: "F2"
+    string: 2
+    fret: 3
+    technique: "POP"
+    hint: "Hook index finger under D string, 3rd fret and snap"
+  - note: "G1"
+    string: 4
+    fret: 3
+    technique: "SLAP"
+    hint: "Rotate wrist cleanly onto E string, 3rd fret"
+  - note: "G2"
+    string: 2
+    fret: 5
+    technique: "POP"
+    hint: "Snap D string, 5th fret"
+  - note: "A2"
+    string: 2
+    fret: 7
+    technique: "HAMMER"
+    hint: "Hammer-on from G2 to A2 with your pinky without re-plucking"
