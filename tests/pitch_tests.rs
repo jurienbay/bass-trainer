@@ -155,3 +155,190 @@ fn detects_rapid_hammer_on_transition_in_newest_samples() {
         pitch.cents
     );
 }
+
+#[test]
+fn parabolic_interpolation_recovers_inter_bin_frequencies() {
+    let sample_rate = 48_000.0;
+    let window_size = 8192;
+    let fft_size = window_size * 2;
+    let bin_hz = sample_rate / fft_size as f32; // ~2.9297 Hz per bin
+    let mut detector = BassPitchDetector::new(sample_rate, window_size);
+
+    // Test fractional offsets around bin 19 (~55.66 Hz, near A1)
+    for offset in [-0.40_f32, -0.15, 0.0, 0.20, 0.45] {
+        let target_freq = (19.0 + offset) * bin_hz;
+        let signal = synth_signal(
+            sample_rate,
+            window_size,
+            &[
+                (target_freq, 0.40),
+                (target_freq * 2.0, 0.45),
+                (target_freq * 3.0, 0.30),
+                (target_freq * 4.0, 0.15),
+            ],
+        );
+
+        let pitch = detector
+            .analyze(&signal)
+            .pitch
+            .expect("Should detect inter-bin pitch");
+        let freq_error_hz = (pitch.freq - target_freq).abs();
+
+        assert!(
+            freq_error_hz < 0.35,
+            "Inter-bin offset {}: expected {:.2} Hz, got {:.2} Hz (error {:.2} Hz)",
+            offset,
+            target_freq,
+            pitch.freq,
+            freq_error_hz
+        );
+    }
+}
+
+#[test]
+fn detects_accurate_pitch_across_hardware_sample_rates() {
+    let d2_freq = 73.416;
+
+    for sample_rate in [44_100.0_f32, 48_000.0, 96_000.0] {
+        // Scale window size proportionally so time window stays ~170ms at 96kHz
+        let window_size = if sample_rate > 60_000.0 { 16384 } else { 8192 };
+        let mut detector = BassPitchDetector::new(sample_rate, window_size);
+
+        let signal = synth_signal(
+            sample_rate,
+            window_size,
+            &[
+                (d2_freq, 0.35),
+                (d2_freq * 2.0, 0.40),
+                (d2_freq * 3.0, 0.25),
+                (d2_freq * 4.0, 0.15),
+            ],
+        );
+
+        let pitch = detector
+            .analyze(&signal)
+            .pitch
+            .expect("Should detect pitch at any standard sample rate");
+
+        assert_eq!(pitch.note_full, "D2", "Failed at {} Hz", sample_rate);
+        assert!(
+            pitch.cents.abs() < 12.0,
+            "At {} Hz sample rate, cents error too high: {}",
+            sample_rate,
+            pitch.cents
+        );
+    }
+}
+
+#[test]
+fn freq_to_note_logarithmic_cents_and_rollover_math() {
+    use bass_trainer::pitch::freq_to_note;
+
+    // Exact concert references
+    let (note, oct, cents) = freq_to_note(440.0);
+    assert_eq!((note, oct), ("A", 4));
+    assert!(cents.abs() < 1e-4);
+
+    let (note, oct, cents) = freq_to_note(41.203445);
+    assert_eq!((note, oct), ("E", 1));
+    assert!(cents.abs() < 0.05);
+
+    // +25 cents sharp of A1 (55.0 * 2^(25/1200))
+    let sharp_a1 = 55.0 * 2.0_f32.powf(25.0 / 1200.0);
+    let (note, oct, cents) = freq_to_note(sharp_a1);
+    assert_eq!((note, oct), ("A", 1));
+    assert!((cents - 25.0).abs() < 0.05);
+
+    // -25 cents flat of A1 (55.0 * 2^(-25/1200))
+    let flat_a1 = 55.0 * 2.0_f32.powf(-25.0 / 1200.0);
+    let (note, oct, cents) = freq_to_note(flat_a1);
+    assert_eq!((note, oct), ("A", 1));
+    assert!((cents + 25.0).abs() < 0.05);
+}
+
+#[test]
+fn rejects_mains_hum_and_broadband_noise_under_played_note() {
+    let sample_rate = 48_000.0;
+    let window_size = 8192;
+    let mut detector = BassPitchDetector::new(sample_rate, window_size);
+
+    let c2 = 65.406;
+    let hum_60hz = 60.0;
+
+    // Deterministic LCG pseudo-random noise so test is 100% reproducible
+    let mut seed: u32 = 0x1234_5678;
+    let signal: Vec<f32> = (0..window_size)
+        .map(|i| {
+            let t = i as f32 / sample_rate;
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            let noise = ((seed >> 9) as f32 / (1u32 << 23) as f32 - 1.0) * 0.04;
+
+            // Played C2 with harmonics + 60Hz single-sine pickup hum
+            let note_sig = 0.25 * (2.0 * std::f32::consts::PI * c2 * t).sin()
+                + 0.30 * (2.0 * std::f32::consts::PI * c2 * 2.0 * t).sin()
+                + 0.20 * (2.0 * std::f32::consts::PI * c2 * 3.0 * t).sin()
+                + 0.10 * (2.0 * std::f32::consts::PI * c2 * 4.0 * t).sin();
+            let hum_sig = 0.12 * (2.0 * std::f32::consts::PI * hum_60hz * t).sin();
+
+            note_sig + hum_sig + noise
+        })
+        .collect();
+
+    let pitch = detector
+        .analyze(&signal)
+        .pitch
+        .expect("Should lock onto C2 despite 60Hz hum and noise");
+
+    assert_eq!(pitch.note_full, "C2");
+    assert!(pitch.cents.abs() < 15.0);
+}
+
+#[test]
+fn handles_short_buffers_and_closes_gate_after_decay() {
+    let sample_rate = 48_000.0;
+    let window_size = 8192;
+    let mut detector = BassPitchDetector::new(sample_rate, window_size);
+
+    // 1. Undersized buffer must return None without panicking
+    let short = vec![0.5_f32; 1024];
+    let frame = detector.analyze(&short);
+    assert!(frame.pitch.is_none());
+
+    // 2. Loud note in first 5000 samples followed by silence in newest 3192 samples
+    let mut decaying = synth_signal(sample_rate, 5000, &[(82.407, 0.5), (164.814, 0.5)]);
+    decaying.extend(vec![0.0_f32; window_size - 5000]);
+
+    let frame = detector.analyze(&decaying);
+    assert!(
+        frame.pitch.is_none(),
+        "Gate should close once newest 2048 samples are silent"
+    );
+    assert!(frame.spectrum.iter().all(|&v| v == 0));
+}
+
+#[test]
+fn detects_highest_fretboard_note_g3_accurately() {
+    let sample_rate = 48_000.0;
+    let window_size = 8192;
+    let mut detector = BassPitchDetector::new(sample_rate, window_size);
+
+    let g3 = 195.998; // 12th fret G string
+    let signal = synth_signal(
+        sample_rate,
+        window_size,
+        &[
+            (g3, 0.40),
+            (g3 * 2.0, 0.35),
+            (g3 * 3.0, 0.25),
+            (g3 * 4.0, 0.15),
+        ],
+    );
+
+    let pitch = detector
+        .analyze(&signal)
+        .pitch
+        .expect("Should detect G3 at 12th fret");
+
+    assert_eq!(pitch.note_full, "G3");
+    assert!(pitch.cents.abs() < 10.0);
+}
