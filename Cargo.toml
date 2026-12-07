@@ -13,6 +13,9 @@ rustfft = "6.4"
 serde = { version = "1.0", features = ["derive"] }
 serde_yml = "0.0.13"
 
+[dev-dependencies]
+proptest = "1.6"
+
 [package.metadata.generate-rpm]
 assets = [
     { source = "target/release/bass-trainer", dest = "/usr/bin/bass-trainer", mode = "755" },
